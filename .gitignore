@@ -1,0 +1,7 @@
+bin/
+obj/
+*.user
+.vs/
+# working notes behind docs/latency-research.md
+research_notes/
+reports/

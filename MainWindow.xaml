@@ -1,0 +1,150 @@
+<Window x:Class="SonosCtl.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Sonos Control" Width="440" SizeToContent="Height" ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI Variable Text" Icon="/assets/app.ico">
+    <Window.Resources>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="16"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="Width" Value="128"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Num" TargetType="TextBlock">
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="DockPanel.Dock" Value="Right"/>
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="16">
+        <DockPanel Margin="0,0,0,12">
+            <Button DockPanel.Dock="Right" Margin="8,0,0,0" FontFamily="Segoe Fluent Icons" Content="&#xE72C;"
+                    ToolTip="Search for speakers" AutomationProperties.Name="Search for speakers" Click="Refresh_Click"/>
+            <ComboBox x:Name="Speakers" IsEditable="True" AutomationProperties.Name="Speaker"
+                      ToolTip="Pick a speaker, or type its IP address and press Enter"
+                      SelectionChanged="Speakers_SelectionChanged" KeyDown="Speakers_KeyDown"/>
+        </DockPanel>
+
+        <StackPanel x:Name="Main" IsEnabled="False">
+            <!-- Now playing + transport + volume -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <DockPanel>
+                        <Border Width="88" Height="88" CornerRadius="6" Background="#22808080" Margin="0,0,14,0">
+                            <Image x:Name="Art" Stretch="UniformToFill"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="TrackTitle" Text="—" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="TrackSub" Opacity="0.7" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="StateText" Opacity="0.5" FontSize="12" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
+                        <StackPanel.Resources>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="FontFamily" Value="Segoe Fluent Icons"/>
+                                <Setter Property="FontSize" Value="18"/>
+                                <Setter Property="Width" Value="52"/>
+                                <Setter Property="Height" Value="40"/>
+                                <Setter Property="Margin" Value="4,0"/>
+                            </Style>
+                        </StackPanel.Resources>
+                        <Button Content="&#xE892;" ToolTip="Previous" AutomationProperties.Name="Previous" Click="Prev_Click"/>
+                        <Button x:Name="PlayBtn" Content="&#xE768;" ToolTip="Play / Pause" AutomationProperties.Name="Play or pause" Click="Play_Click"/>
+                        <Button Content="&#xE893;" ToolTip="Next" AutomationProperties.Name="Next" Click="Next_Click"/>
+                        <Button Content="&#xE7F4;" ToolTip="Switch to TV input" AutomationProperties.Name="TV input" Click="Tv_Click"/>
+                        <ToggleButton x:Name="PcAudio" Content="&#xE7F8;" FontFamily="Segoe Fluent Icons" FontSize="18" Width="52" Height="40" Margin="4,0"
+                                      ToolTip="Play this PC's audio on the speaker" AutomationProperties.Name="Stream PC audio" Checked="PcAudio_Click" Unchecked="PcAudio_Click"/>
+                    </StackPanel>
+
+                    <DockPanel Margin="0,14,0,0">
+                        <ToggleButton x:Name="Mute" Tag="Mute" FontFamily="Segoe Fluent Icons" Content="&#xE767;" Width="40" Height="36"
+                                      ToolTip="Mute" AutomationProperties.Name="Mute" Click="Toggle_Click"/>
+                        <TextBlock Style="{StaticResource Num}" Text="{Binding Value, ElementName=Volume}"/>
+                        <Slider x:Name="Volume" Tag="Volume" Maximum="100" SmallChange="1" LargeChange="5" TickFrequency="1"
+                                IsSnapToTickEnabled="True" Margin="10,0" VerticalAlignment="Center"
+                                AutomationProperties.Name="Volume" ValueChanged="Slider_Changed"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,10,0,0" ToolTip="How much audio the speaker holds when streaming PC audio. Lower = less delay. Raise it if PC audio stutters.">
+                        <TextBlock Style="{StaticResource Label}" Text="PC audio delay"/>
+                        <TextBlock Style="{StaticResource Num}" Width="56" Text="{Binding Value, ElementName=BufferTarget, StringFormat={}{0:0} ms}"/>
+                        <Slider x:Name="BufferTarget" Minimum="30" Maximum="2000" Value="60" SmallChange="50" LargeChange="100" TickFrequency="50"
+                                IsSnapToTickEnabled="True" AutomationProperties.Name="PC audio delay target"/>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Equalizer: rows the speaker doesn't support (e.g. no Sub paired) are hidden on connect -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Content="Reset" Click="Reset_Click"/>
+                        <TextBlock Text="Equalizer" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
+
+                    <DockPanel Margin="0,4">
+                        <TextBlock Style="{StaticResource Label}" Text="Bass"/>
+                        <TextBlock Style="{StaticResource Num}" Text="{Binding Value, ElementName=Bass, StringFormat={}{0:+0;-0;0}}"/>
+                        <Slider x:Name="Bass" Tag="Bass" Minimum="-10" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True"
+                                AutomationProperties.Name="Bass" ValueChanged="Slider_Changed"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Style="{StaticResource Label}" Text="Treble"/>
+                        <TextBlock Style="{StaticResource Num}" Text="{Binding Value, ElementName=Treble, StringFormat={}{0:+0;-0;0}}"/>
+                        <Slider x:Name="Treble" Tag="Treble" Minimum="-10" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True"
+                                AutomationProperties.Name="Treble" ValueChanged="Slider_Changed"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Style="{StaticResource Label}" Text="Sub level"/>
+                        <TextBlock Style="{StaticResource Num}" Text="{Binding Value, ElementName=Sub, StringFormat={}{0:+0;-0;0}}"/>
+                        <Slider x:Name="Sub" Tag="SubGain" Minimum="-15" Maximum="15" TickFrequency="1" IsSnapToTickEnabled="True"
+                                AutomationProperties.Name="Sub level" ValueChanged="Slider_Changed"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Style="{StaticResource Label}" Text="Surround (TV)"/>
+                        <TextBlock Style="{StaticResource Num}" Text="{Binding Value, ElementName=Surround, StringFormat={}{0:+0;-0;0}}"/>
+                        <Slider x:Name="Surround" Tag="SurroundLevel" Minimum="-15" Maximum="15" TickFrequency="1" IsSnapToTickEnabled="True"
+                                AutomationProperties.Name="Surround level for TV" ValueChanged="Slider_Changed"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Style="{StaticResource Label}" Text="Surround (music)"/>
+                        <TextBlock Style="{StaticResource Num}" Text="{Binding Value, ElementName=MusicSurround, StringFormat={}{0:+0;-0;0}}"/>
+                        <Slider x:Name="MusicSurround" Tag="MusicSurroundLevel" Minimum="-15" Maximum="15" TickFrequency="1" IsSnapToTickEnabled="True"
+                                AutomationProperties.Name="Surround level for music" ValueChanged="Slider_Changed"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4" ToolTip="TV audio delay. 0 = lowest latency; raise only if sound is ahead of the picture.">
+                        <TextBlock Style="{StaticResource Label}" Text="Lip sync delay"/>
+                        <TextBlock Style="{StaticResource Num}" Text="{Binding Value, ElementName=Delay}"/>
+                        <Slider x:Name="Delay" Tag="AudioDelay" Minimum="0" Maximum="5" TickFrequency="1" IsSnapToTickEnabled="True"
+                                TickPlacement="BottomRight" AutomationProperties.Name="Lip sync delay" ValueChanged="Slider_Changed"/>
+                    </DockPanel>
+
+                    <WrapPanel Margin="0,8,0,0">
+                        <WrapPanel.Resources>
+                            <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+                                <Setter Property="Width" Value="186"/>
+                                <Setter Property="Margin" Value="0,2"/>
+                            </Style>
+                        </WrapPanel.Resources>
+                        <CheckBox x:Name="Loudness" Tag="Loudness" Content="Loudness" Click="Toggle_Click"/>
+                        <CheckBox x:Name="Night" Tag="NightMode" Content="Night sound" Click="Toggle_Click"/>
+                        <CheckBox x:Name="Speech" Tag="DialogLevel" Content="Speech enhancement" Click="Toggle_Click"/>
+                        <CheckBox x:Name="SurroundOn" Tag="SurroundEnable" Content="Surrounds on" Click="Toggle_Click"/>
+                        <CheckBox x:Name="SubOn" Tag="SubEnable" Content="Sub on" Click="Toggle_Click"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <TextBlock x:Name="Status" Opacity="0.6" FontSize="12" TextWrapping="Wrap"/>
+    </StackPanel>
+</Window>
