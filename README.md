@@ -32,7 +32,7 @@ For the lowest possible delay (~40 ms), a **TOSLINK cable from the PC into the s
 
 ## Download
 
-Grab `Sonos Control.exe` from the [latest release](../../releases/latest) and run it. It's self-contained (includes .NET), so it's large (~140 MB) but needs nothing installed.
+Grab `Sonos.Control.exe` from the [latest release](../../releases/latest) and run it. It's self-contained (includes .NET), so it's large (~140 MB) but needs nothing installed.
 
 The first time you stream PC audio, **Windows Firewall will ask to allow Sonos Control — click *Allow* on Private networks.** The speaker has to connect back to your PC to fetch the audio; only the selected speaker's IP is served.
 
